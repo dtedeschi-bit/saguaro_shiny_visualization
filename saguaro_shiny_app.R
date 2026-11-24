@@ -11,47 +11,76 @@ library(shiny)
 library(tidyverse)
 library(terra)
 library(sf)
+library(patchwork)
 
 
-saguaro_data = read.csv("data/tumamoc_saguaros.csv")
-saguaro_boundary = st_read("data/Plot_Boundaries_1.shp")
+saguaro_data = read.csv("data/tumamoc_saguaros.csv") |> mutate(delta_ht = Ht1 - Ht)
+saguaro_boundary = terra::project(terra::vect(st_read("data/Plot_Boundaries_1.shp")), "epsg:4269")
 
 # Define UI for application that draws a histogram
 ui <- fluidPage(
 
     # change to saguaro related thing
-    titlePanel("Old Faithful Geyser Data"),
+    titlePanel("Tumamoc Saguaro Growth"),
 
     # Sidebar with slider for year, should be able to play automatically 
     sidebarLayout(
         sidebarPanel(
-            selectInput("year",
+            selectInput("year_selected",
                         "year_choice",
-                        choices = saguaro_data |> select(year) |> unique() |> pull(),
-                        selected = 1964
-                        
-        ),
-
-        # display 
-        mainPanel(
-           plotOutput("distPlot")
-        )
-    )
-)
-)
+                        choices = saguaro_data |> 
+                          filter(year != 2022) |> #2022 doesnt have complete height data right now so it's not worth plotting 
+                          select(year) |> 
+                          unique() |> 
+                          pull(),
+                        selected = 1964)),
+            mainPanel(plotOutput("growth_map"), plotOutput("growth_plot"))))
 
 # Define server logic required to draw map + cactus points 
 server <- function(input, output) {
 
-    output$distPlot <- renderPlot({
-        # ggplot of whatever
-        x    <- faithful[, 2]
-        bins <- seq(min(x), max(x), length.out = input$bins + 1)
-
-        # maps, climate data relations 
-        hist(x, breaks = bins, col = 'darkgray', border = 'white',
-             xlab = 'Waiting time to next eruption (in mins)',
-             main = 'Histogram of waiting times')
+    output$growth_map <- renderPlot({
+        
+        # map of growth per region per year 
+        ggplot() + 
+          geom_spatvector(data = saguaro_boundary, 
+                          fill = "black") +
+          geom_point(data = saguaro_data|>
+                       filter(year == input$year_selected), 
+                     aes(x = Lon,
+                         y = Lat, 
+                         color = delta_ht), size = .25) +
+          scale_color_gradient2(low = "red", 
+                                mid = "yellow", 
+                                high = "green3",
+                                midpoint = 0,
+                                limits = c(-5,5))+
+          theme_classic()+
+          scale_x_continuous(breaks = c(-111.0135, -111))+
+          scale_y_continuous(breaks = c(32.225,32.210)) + 
+          labs(x = "Longitude", 
+             y = "Latitude", 
+             color = "Saguaro Growth")
+    })
+    
+    output$growth_plot = renderPlot({
+    # plot of growth vs position of each cactus. probably won't use cuz it's not very informative  
+     #east_vs_ht = saguaro_data |> 
+       # filter(year == input$year_selected) |> 
+       # group_by(Plot) |> 
+       # ggplot(aes(x = scaledeastness, y = delta_ht, color = Plot)) +
+      #  geom_point()
+      
+     #north_vs_ht = saguaro_data |> 
+      # filter(year == input$year_selected) |> 
+      # group_by(Plot) |> 
+      # ggplot(aes(x = scalednorthness, y = delta_ht, color = Plot)) +
+      # geom_point()
+     
+    # east_vs_ht|north_vs_ht
+      
+      saguaro_data |> filter(year == input$year_selected) |> ggplot(aes(x = Plot, y = delta_ht, fill = Plot)) + geom_boxplot(outliers = FALSE) + theme_classic()
+      
     })
 }
 
