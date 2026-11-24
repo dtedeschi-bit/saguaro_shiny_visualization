@@ -64,6 +64,20 @@ ggplot() +
   scale_x_continuous(breaks = c(-111.0135, -111))+
   scale_y_continuous(breaks = c(32.225,32.210))
   labs(x = "Longitude", y = "Latitude", color = "Saguaro Growth")
+  
+saguaro_data_growth |>
+        filter(year == 1964) |>
+        ggplot(aes(x = Plot,
+                   y = delta_ht,
+                   fill = Plot)) +
+        geom_boxplot(outliers = FALSE) +
+        scale_y_continuous(limits = c(5,-5), 
+                           breaks = c(5,0,-5), 
+                           labels = c("High Growth",
+                                      "No Change",
+                                      "High Decay"))+
+        scale_x_discrete(limits = c("North", "South", "East", "West"))+
+        theme_classic()
 
 ```
 
