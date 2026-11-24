@@ -1,0 +1,69 @@
+---
+title: "saguaro_data_wrangling"
+format: html
+---
+
+```{r}
+
+library(tidyverse)
+library(terra)
+library(tidyterra)
+library(sf)
+
+
+saguaro_data_test = read.csv("data/finalwithclimate_master.csv")
+
+saguaro_data_test_tumamoc = read.csv("data/tumamoc_saguaros.csv")
+
+saguaro_data_test_tumamoc |> select(Index) |> unique() |> count()
+
+saguaro_data_test_tumamoc = saguaro_data_test_tumamoc |> mutate(delta_ht = Ht1 - Ht)
+
+
+
+#shape data:
+
+tumamoc_boundaries = terra::vect(st_read("data/Plot_Boundaries_1.shp"))
+
+tumamoc_boundaries_2 = st_read("data/Boundaries.shp")
+
+tumamoc_boundaries_nad83 = terra::project(tumamoc_boundaries, "epsg:4269")
+
+
+ggplot() + 
+  geom_spatvector(data = tumamoc_boundaries_nad83) +
+  geom_point(data = saguaro_data_test_tumamoc, 
+             aes(x = Lon,
+                 y = Lat, 
+                 color = as.factor(survival)), size = .1) +
+  scale_color_discrete(breaks = c("1","0"), palette = c("red","green"), labels = c("Alive","Dead"))+
+  theme_classic()+
+  labs(x = "Longitude", y = "Latitude", color = "Saguaro State")
+
+
+
+saguaro_data_test_tumamoc |>
+  group_by(year) |>
+  filter(is.na(delta_ht) != TRUE) |>
+  mutate(mean_delta_ht = mean(delta_ht)) |>
+  select(year, mean_delta_ht) |> 
+  unique() |> 
+  ggplot(aes(x = year,
+             y = mean_delta_ht)) +
+  geom_point()
+
+
+ggplot() + 
+  geom_spatvector(data = tumamoc_boundaries_nad83, fill = "black") +
+  geom_point(data = saguaro_data_test_tumamoc|>filter(year == "1964"), 
+             aes(x = Lon,
+                 y = Lat, 
+                 color = delta_ht), size = .25) +
+  scale_color_gradient2(low = "red", mid = "yellow", high = "green3")+
+  theme_classic()+
+  scale_x_continuous(breaks = c(-111.0135, -111))+
+  scale_y_continuous(breaks = c(32.225,32.210))
+  labs(x = "Longitude", y = "Latitude", color = "Saguaro Growth")
+
+```
+
