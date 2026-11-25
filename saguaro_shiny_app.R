@@ -12,6 +12,7 @@ library(tidyverse)
 library(terra)
 library(sf)
 library(patchwork)
+library(shinyWidgets)
 
 
 saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> mutate(delta_ht = Ht1 - Ht) |> filter(is.na(delta_ht) != TRUE)
