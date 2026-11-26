@@ -10,6 +10,7 @@
 library(shiny)
 library(tidyverse)
 library(terra)
+library(tidyterra)
 library(sf)
 library(patchwork)
 library(shinyWidgets)
@@ -30,7 +31,7 @@ ui <- fluidPage(
         sidebarPanel(
             selectInput("year_selected",
                         "year_choice",
-                        choices = saguaro_data |> 
+                        choices = saguaro_data_growth |> 
                           filter(year != 2022) |> #2022 doesnt have complete height data right now so it's not worth plotting 
                           select(year) |> 
                           unique() |> 
