@@ -29,6 +29,30 @@ tumamoc_boundaries_2 = st_read("data/Boundaries.shp")
 
 tumamoc_boundaries_nad83 = terra::project(tumamoc_boundaries, "epsg:4269")
 
+tumamoc_hill_topography = terra::crop(terra::project(terra::rast("data/map_data/AZ_Cat_Mountain_20260715_TM_geo_tif/AZ_Cat_Mountain_20260715_TMorth_geo.tif", "data/map_data/AZ_Tucson_20260707_TM_geo_tif/AZ_Tucson_20260707_TMorth_geo.tif" ), "epsg:4269"), c(-111.01359891570752, -110.99982773957103, 32.207019624867826, 32.224876454554121))
+
+
+ggplot()+
+  tidyterra::geom_spatraster_rgb(data = tumamoc_hill_topography)+
+  geom_spatvector(data = tumamoc_boundaries_nad83,
+                  aes(color = Plot),
+                  fill = NA,  )+
+  scale_color_discrete(limits = c("LowerNorth",
+                                  "South",
+                                  "East",
+                                  "West",
+                                  "UpperNorth"), 
+                       palette = c("red",
+                                   "blue",
+                                   "purple",
+                                   "yellow",
+                                   "red"))+
+  geom_point(data = saguaro_data_test_tumamoc, 
+             aes(x = Lon, 
+                 y = Lat), 
+             size = .05,
+             colour = "green")
+
 
 ggplot() + 
   geom_spatvector(data = tumamoc_boundaries_nad83) +
@@ -65,20 +89,28 @@ ggplot() +
   scale_y_continuous(breaks = c(32.225,32.210))
   labs(x = "Longitude", y = "Latitude", color = "Saguaro Growth")
   
-saguaro_data_growth |>
-        filter(year == 1964) |>
-        ggplot(aes(x = Plot,
-                   y = delta_ht,
-                   fill = Plot)) +
-        geom_boxplot(outliers = FALSE) +
-        scale_y_continuous(limits = c(5,-5), 
-                           breaks = c(5,0,-5), 
-                           labels = c("High Growth",
-                                      "No Change",
-                                      "High Decay"))+
-        scale_x_discrete(limits = c("North", "South", "East", "West"))+
-        theme_classic()
+# saguaro_data_growth |>
+#         filter(year == 1964) |>
+#         ggplot(aes(x = Plot,
+#                    y = delta_ht,
+#                    fill = Plot)) +
+#         geom_boxplot(outliers = FALSE) +
+#         scale_y_continuous(limits = c(5,-5), 
+#                            breaks = c(5,0,-5), 
+#                            labels = c("High Growth",
+#                                       "No Change",
+#                                       "High Decay"))+
+#         scale_x_discrete(limits = c("North", "South", "East", "West"))+
+#         theme_classic()
 
+  
+  
+  
+  # area <- st_as_sf(st_sfc(st_polygon(list(rbind(
+  # c(-118.0, 34.0), c(-117.5, 34.0), c(-117.5, 34.4),
+  # c(-118.0, 34.4), c(-118.0, 34.0)))), crs = 4326))
+  # 
+  
 ```
 
 
@@ -94,5 +126,6 @@ saguaro_data_growth |>
 
 ```
 
+topographic credits:
 
-
+USGS topoview

@@ -14,30 +14,39 @@ library(tidyterra)
 library(sf)
 library(patchwork)
 library(shinyWidgets)
+library(bslib)
+
+
+
 
 
 saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> mutate(delta_ht = Ht1 - Ht) |> filter(is.na(delta_ht) != TRUE)
 saguaro_data_death = read.csv("data/tumamoc_saguaros.csv") |> mutate(delta_ht = Ht1 - Ht)
 saguaro_boundary = terra::project(terra::vect(st_read("data/Plot_Boundaries_1.shp")), "epsg:4269")
 
-# Define UI for application that draws a histogram
-ui <- fluidPage(
-
-    # change to saguaro related thing
-    titlePanel("Tumamoc Saguaro Growth"),
-
-    # Sidebar with slider for year, should be able to play automatically 
-    sidebarLayout(
-        sidebarPanel(
-            selectInput("year_selected",
-                        "year_choice",
-                        choices = saguaro_data_growth |> 
-                          filter(year != 2022) |> #2022 doesnt have complete height data right now so it's not worth plotting 
-                          select(year) |> 
-                          unique() |> 
-                          pull(),
-                        selected = 1964)),
-            mainPanel(plotOutput("growth_map"), plotOutput("growth_plot"))))
+# Define UI for application that draws a histogram -- need multiple windows at top, multiple tabs for each section
+ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 -- 2022",
+                  #panel that shows size of each saguaro either by color of points or by size of points or by something else
+                 nav_panel(title = "Overall Timeseries + Animation",
+                           layout_sidebar(
+                             sidebar = sidebar(
+                               sliderTextInput(inputId = "front_page_slider",
+                                                   label = "Year of Observation",
+                                                   choices = c("1964",
+                                                               "1970",
+                                                               "1976",
+                                                               "1982",
+                                                               "1987",
+                                                               "1993",
+                                                               "2000",
+                                                               "2006",
+                                                               "2012",
+                                                               "2017"),
+                                                   selected = "1964",
+                                                   grid = TRUE))),
+                           plotOutput("growth_map")),
+                 nav_panel(title = "Focus on Growth"),
+                 nav_panel(title = "Saguaro Decay + conditions"))
 
 # Define server logic required to draw map + cactus points 
 server <- function(input, output) {
@@ -49,7 +58,7 @@ server <- function(input, output) {
           geom_spatvector(data = saguaro_boundary, 
                           fill = "black") +
           geom_point(data = saguaro_data_growth|>
-                       filter(year == input$year_selected), 
+                       filter(year == input$front_page_slider), 
                      aes(x = Lon,
                          y = Lat, 
                          color = delta_ht), 
@@ -71,24 +80,25 @@ server <- function(input, output) {
              y = "Latitude", 
              color = "Saguaro Growth")
         
-        map_of_surv = ggplot() + 
-          geom_spatvector(data = saguaro_boundary, 
-                          fill = "black") +
-          geom_point(data = saguaro_data_death|>
-                       filter(year == input$year_selected, survival == 0), 
-                     aes(x = Lon,
-                         y = Lat, 
-                         color = as.factor(survival)), 
-                     size = .25) +
-          scale_color_discrete(limits = c("0"), palette = c("red", "blue"),labels = c("Dead Saguaro"))+
-          theme_classic()+
-          scale_x_continuous(breaks = c(-111.0135, -111))+
-          scale_y_continuous(breaks = c(32.225,32.210)) + 
-          labs(x = "Longitude", 
-               y = "Latitude", 
-               color = NULL)
+        # map_of_surv = ggplot() + 
+        #   geom_spatvector(data = saguaro_boundary, 
+        #                   fill = "black") +
+        #   geom_point(data = saguaro_data_death|>
+        #                filter(year == input$year_selected, survival == 0), 
+        #              aes(x = Lon,
+        #                  y = Lat, 
+        #                  color = as.factor(survival)), 
+        #              size = .25) +
+        #   scale_color_discrete(limits = c("0"), palette = c("red", "blue"),labels = c("Dead Saguaro"))+
+        #   theme_classic()+
+        #   scale_x_continuous(breaks = c(-111.0135, -111))+
+        #   scale_y_continuous(breaks = c(32.225,32.210)) + 
+        #   labs(x = "Longitude", 
+        #        y = "Latitude", 
+        #        color = NULL)
         
-        map_of_growth|map_of_surv
+        map_of_growth#|map_of_surv
+        
     })
     
     output$growth_plot = renderPlot({
