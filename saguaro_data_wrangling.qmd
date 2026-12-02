@@ -9,6 +9,7 @@ library(tidyverse)
 library(terra)
 library(tidyterra)
 library(sf)
+library(elevatr)
 
 
 saguaro_data_test = read.csv("data/finalwithclimate_master.csv")
@@ -25,18 +26,67 @@ saguaro_data_test_tumamoc = saguaro_data_test_tumamoc |> mutate(delta_ht = Ht1 -
 
 tumamoc_boundaries = terra::vect(st_read("data/Plot_Boundaries_1.shp"))
 
-tumamoc_boundaries_2 = st_read("data/Boundaries.shp")
+tumamoc_boundaries_2 = terra::project(terra::vect(st_read("data/Boundaries.shp")), "epsg:4269")
 
 tumamoc_boundaries_nad83 = terra::project(tumamoc_boundaries, "epsg:4269")
 
-tumamoc_hill_topography = terra::crop(terra::project(terra::rast("data/map_data/AZ_Cat_Mountain_20260715_TM_geo_tif/AZ_Cat_Mountain_20260715_TMorth_geo.tif", "data/map_data/AZ_Tucson_20260707_TM_geo_tif/AZ_Tucson_20260707_TMorth_geo.tif" ), "epsg:4269"), c(-111.01359891570752, -110.99982773957103, 32.207019624867826, 32.224876454554121))
+sat_raster <- get_tiles(
+  x = tumamoc_boundaries_2,
+  provider = "Esri.WorldImagery",
+  crop = TRUE,       # Crop the raster to the exact boundary of x
+  # Zoom levels: https://wiki.openstreetmap.org/wiki/Zoom_levels
+  zoom = 16 )   
+
+#basic contour plots: 
 
 
+tumamoc_area = terra::project(
+  as.polygons(
+    terra::ext(
+      tumamoc_boundaries_2), 
+    crs = "epsg:4326"), 
+  "epsg:4269")
+
+tumamoc_simple_topo = as.data.frame(
+  terra::crop(
+  rast(
+    get_elev_raster(
+      sf::st_as_sf(tumamoc_area),
+      z = 11, 
+      src = "aws")), 
+  as.vector(ext(tumamoc_area))), 
+  xy = TRUE)
+names(tumamoc_simple_topo)[1:3] = c("lon","lat","elevation")
+
+ggplot() + 
+  geom_contour(data = tumamoc_simple_topo, 
+               binwidth = 5, 
+               linewidth = .1, 
+               color = "grey25", 
+               aes(x = lon, 
+                   y = lat, 
+                   z = elevation))+
+  coord_equal()+
+  geom_spatvector(data = tumamoc_boundaries_nad83,
+                  aes(color = Plot),
+                  fill = NA)+
+  theme_void()+
+  theme(panel.background = element_rect(fill = "grey95", color = NA),
+        plot.background  = element_rect(fill = "grey95", color = NA))
+  
+
+  
+  
+  
+  
+  
+# proposed growth map plot
+  
 ggplot()+
   tidyterra::geom_spatraster_rgb(data = tumamoc_hill_topography)+
   geom_spatvector(data = tumamoc_boundaries_nad83,
                   aes(color = Plot),
-                  fill = NA,  )+
+                  fill = NA)+
   scale_color_discrete(limits = c("LowerNorth",
                                   "South",
                                   "East",

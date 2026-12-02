@@ -15,17 +15,40 @@ library(sf)
 library(patchwork)
 library(shinyWidgets)
 library(bslib)
+library(ggnewscale)
+
+
+
+
+#dataset used for growth mapping
+saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> 
+  mutate(delta_ht = Ht1 - Ht) |> 
+  filter(is.na(delta_ht) != TRUE)
+
+#dataset used specifically for saguaro death mapping
+saguaro_data_death = read.csv("data/tumamoc_saguaros.csv") |> 
+  mutate(delta_ht = Ht1 - Ht)
+
+# plot boundaries 
+saguaro_boundary = terra::project(terra::vect(st_read("data/Boundaries.shp")), 
+                                  "epsg:4269")
+
+
+#background satelite image for some of the plots: 
+tumamoc_sat_rast = get_tiles(
+  x = tumamoc_boundaries_2,
+  provider = "Esri.WorldImagery",
+  crop = TRUE,       # Crop the raster to the exact boundary of x
+  # Zoom levels: https://wiki.openstreetmap.org/wiki/Zoom_levels
+  zoom = 16)         # Optional: higher numbers = higher resolution
 
 
 
 
 
-saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> mutate(delta_ht = Ht1 - Ht) |> filter(is.na(delta_ht) != TRUE)
-saguaro_data_death = read.csv("data/tumamoc_saguaros.csv") |> mutate(delta_ht = Ht1 - Ht)
-saguaro_boundary = terra::project(terra::vect(st_read("data/Plot_Boundaries_1.shp")), "epsg:4269")
 
 # Define UI for application that draws a histogram -- need multiple windows at top, multiple tabs for each section
-ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 -- 2022",
+ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 - 2017",
                   #panel that shows size of each saguaro either by color of points or by size of points or by something else
                  nav_panel(title = "Overall Timeseries + Animation",
                            layout_sidebar(
@@ -43,7 +66,8 @@ ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 -- 2022",
                                                                "2012",
                                                                "2017"),
                                                    selected = "1964",
-                                                   grid = TRUE))),
+                                                   grid = TRUE, 
+                                               animate = TRUE))),
                            plotOutput("growth_map")),
                  nav_panel(title = "Focus on Growth"),
                  nav_panel(title = "Saguaro Decay + conditions"))
@@ -55,8 +79,29 @@ server <- function(input, output) {
         
         # map of growth per region per year 
         map_of_growth = ggplot() + 
+          geom_spatraster_rgb(data = tumamoc_sat_rast)+
           geom_spatvector(data = saguaro_boundary, 
-                          fill = "black") +
+                          fill = NA, 
+                          aes(color = Plot)) +
+          scale_color_discrete(limits = c("UpperNorth",
+                                          "LowerNorth",
+                                          "South",
+                                          "East",
+                                          "West"),
+                               labels = c("North",
+                                          "South",
+                                          "East",
+                                          "West"),
+                               palette = c("#4E79A7",
+                                           "#4E79A7",
+                                           "#F28E2B",
+                                           "#E15759", 
+                                           "#76B7B2"),
+                               breaks = c("LowerNorth",
+                                          "South",
+                                          "East",
+                                          "West"))+
+          new_scale_color()+
           geom_point(data = saguaro_data_growth|>
                        filter(year == input$front_page_slider), 
                      aes(x = Lon,
@@ -73,7 +118,10 @@ server <- function(input, output) {
                                            "High Growth"),
                                 breaks = c(-3,0,3),
                                 oob = scales::squish)+
+          new_scale_color()+
+          
           theme_classic()+
+          theme_void()+
           scale_x_continuous(breaks = c(-111.0135, -111))+
           scale_y_continuous(breaks = c(32.225,32.210)) + 
           labs(x = "Longitude", 
