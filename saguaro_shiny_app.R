@@ -21,29 +21,71 @@ library(ggnewscale)
 
 
 #dataset used for growth mapping
+
 saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> 
   mutate(delta_ht = Ht1 - Ht) |> 
   filter(is.na(delta_ht) != TRUE)
 
+
 #dataset used specifically for saguaro death mapping
+
 saguaro_data_death = read.csv("data/tumamoc_saguaros.csv") |> 
   mutate(delta_ht = Ht1 - Ht)
 
+
 # plot boundaries 
+
 saguaro_boundary = terra::project(terra::vect(st_read("data/Boundaries.shp")), 
                                   "epsg:4269")
 
 
 #background satelite image for some of the plots: 
+
+
+#extent of plot boundaries
+sat_rast_ext_adjust = ext(c(-111.01358873725501, -110.99981757502329, 32.207015795415828, 32.224872600198047))
+
 tumamoc_sat_rast = get_tiles(
-  x = tumamoc_boundaries_2,
+  x = sat_rast_ext_adjust,
   provider = "Esri.WorldImagery",
   crop = TRUE,       # Crop the raster to the exact boundary of x
   # Zoom levels: https://wiki.openstreetmap.org/wiki/Zoom_levels
   zoom = 16)         # Optional: higher numbers = higher resolution
 
 
+#get raster to have lat/lon between -180 and 180
 
+tumamoc_sat_rast = terra::project(tumamoc_sat_rast, "epsg:4269")
+
+
+#convert raster to normalized color matrix to be used as an annotation later
+
+ext_of_main = as.vector(ext(tumamoc_sat_rast))
+
+xmin_main = ext_of_main[1]
+xmax_main = ext_of_main[2] 
+ymin_main = ext_of_main[3] 
+ymax_main = ext_of_main[4]
+
+main_color_arr = as.array(tumamoc_sat_rast) / 255
+main_color_arr[main_color_arr > 1] = 1; main_color_arr[main_color_arr < 0] = 0  
+
+
+# load raster backgrounds once to reduce loading lag for timeseries plots 
+
+full_background = ggplot() +
+  annotation_raster(main_color_arr, 
+                    xmin_main, 
+                    xmax_main, 
+                    ymin_main, 
+                    ymax_main, 
+                    interpolate = FALSE) +
+  coord_fixed(xlim = c(xmin_main,
+                       xmax_main), 
+              ylim = c(ymin_main,
+                       ymax_main),
+              expand = FALSE)+
+  theme_void()
 
 
 
@@ -77,12 +119,12 @@ server <- function(input, output) {
 
     output$growth_map <- renderPlot({
         
-        # map of growth per region per year 
-        map_of_growth = ggplot() + 
-          geom_spatraster_rgb(data = tumamoc_sat_rast)+
+        # map of growth for all regions per year 
+        map_of_growth = full_background + 
           geom_spatvector(data = saguaro_boundary, 
                           fill = NA, 
-                          aes(color = Plot)) +
+                          aes(color = Plot),
+                          linewidth = 1) +
           scale_color_discrete(limits = c("UpperNorth",
                                           "LowerNorth",
                                           "South",
@@ -92,15 +134,19 @@ server <- function(input, output) {
                                           "South",
                                           "East",
                                           "West"),
-                               palette = c("#4E79A7",
-                                           "#4E79A7",
-                                           "#F28E2B",
-                                           "#E15759", 
+                               palette = c("#5BC0FF",
+                                           "#5BC0FF",
+                                           "#FB5607",
+                                           "#E5004B", 
                                            "#76B7B2"),
                                breaks = c("LowerNorth",
                                           "South",
                                           "East",
                                           "West"))+
+          guides(color = guide_legend(override.aes = list(fill = c("#5BC0FF",
+                                                                   "#FB5607",
+                                                                   "#E5004B", 
+                                                                   "#76B7B2"))))+
           new_scale_color()+
           geom_point(data = saguaro_data_growth|>
                        filter(year == input$front_page_slider), 
@@ -118,15 +164,15 @@ server <- function(input, output) {
                                            "High Growth"),
                                 breaks = c(-3,0,3),
                                 oob = scales::squish)+
-          new_scale_color()+
-          
           theme_classic()+
-          theme_void()+
-          scale_x_continuous(breaks = c(-111.0135, -111))+
-          scale_y_continuous(breaks = c(32.225,32.210)) + 
           labs(x = "Longitude", 
              y = "Latitude", 
-             color = "Saguaro Growth")
+             color = "Saguaro Growth",
+             title = "Tumamoc Saguaro Growth Every Six Years") +
+          theme(axis.ticks = element_blank(),
+                axis.title = element_blank(),
+                axis.ticks.x = element_blank(),
+                axis.ticks.y = element_blank())
         
         # map_of_surv = ggplot() + 
         #   geom_spatvector(data = saguaro_boundary, 
