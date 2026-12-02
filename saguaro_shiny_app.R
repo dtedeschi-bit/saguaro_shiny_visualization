@@ -73,6 +73,8 @@ main_color_arr[main_color_arr > 1] = 1; main_color_arr[main_color_arr < 0] = 0
 
 # load raster backgrounds once to reduce loading lag for timeseries plots 
 
+# main plot raster
+
 full_background = ggplot() +
   annotation_raster(main_color_arr, 
                     xmin_main, 
@@ -88,13 +90,133 @@ full_background = ggplot() +
   theme_void()
 
 
+# individual plot rasters for better growth / size comparison -- might need this code later
+
+# get just the north plot polygon data
+
+# north_plot = saguaro_boundary |> filter(Plot == "LowerNorth" | Plot == "UpperNorth")
+# north_ext = as.vector(ext(north_plot))
+# 
+# north_sat_rast = get_tiles(
+#   x = north_plot,
+#   provider = "Esri.WorldImagery",
+#   crop = TRUE,       
+#   zoom = 16)
+# 
+# north_color_arr = as.array(north_sat_rast) / 255
+# north_color_arr[north_color_arr > 1] = 1; north_color_arr[north_color_arr < 0] = 0
+# 
+# north_background = ggplot() +
+#   annotation_raster(north_color_arr, 
+#                     north_ext[1],
+#                     north_ext[2],
+#                     north_ext[3],
+#                     north_ext[4],
+#                     interpolate = FALSE) +
+#   coord_fixed(xlim = c(north_ext[1],
+#                        north_ext[2]), 
+#               ylim = c(north_ext[3],
+#                        north_ext[4]),
+#               expand = FALSE)+
+#   theme_void()
+# 
+# 
+# # get the south plot
+# 
+# s_plot = saguaro_boundary |> filter(Plot == "South")
+# s_ext = as.vector(ext(s_plot))
+# 
+# s_sat_rast = get_tiles(
+#   x = s_plot,
+#   provider = "Esri.WorldImagery",
+#   crop = TRUE,       
+#   zoom = 16)
+# 
+# s_color_arr = as.array(s_sat_rast) / 255
+# s_color_arr[s_color_arr > 1] = 1; s_color_arr[s_color_arr < 0] = 0
+# 
+# s_background = ggplot() +
+#   annotation_raster(s_color_arr, 
+#                     s_ext[1],
+#                     s_ext[2],
+#                     s_ext[3],
+#                     s_ext[4],
+#                     interpolate = FALSE) +
+#   coord_fixed(xlim = c(s_ext[1],
+#                        s_ext[2]), 
+#               ylim = c(s_ext[3],
+#                        s_ext[4]),
+#               expand = FALSE)+
+#   theme_void()
+# 
+# 
+# # get the east plot 
+# 
+# e_plot = saguaro_boundary |> filter(Plot == "East")
+# e_ext = as.vector(ext(e_plot))
+# 
+# e_sat_rast = get_tiles(
+#   x = e_plot,
+#   provider = "Esri.WorldImagery",
+#   crop = TRUE,       
+#   zoom = 16)
+# 
+# e_color_arr = as.array(e_sat_rast) / 255
+# e_color_arr[e_color_arr > 1] = 1; e_color_arr[e_color_arr < 0] = 0
+# 
+# e_background = ggplot() +
+#   annotation_raster(e_color_arr, 
+#                     e_ext[1],
+#                     e_ext[2],
+#                     e_ext[3],
+#                     e_ext[4],
+#                     interpolate = FALSE) +
+#   coord_fixed(xlim = c(e_ext[1],
+#                        e_ext[2]), 
+#               ylim = c(e_ext[3],
+#                        e_ext[4]),
+#               expand = FALSE)+
+#   theme_void()
+# 
+# 
+# # get the west plot
+# 
+# w_plot = saguaro_boundary |> filter(Plot == "West")
+# w_ext = as.vector(ext(w_plot))
+# 
+# w_sat_rast = get_tiles(
+#   x = w_plot,
+#   provider = "Esri.WorldImagery",
+#   crop = TRUE,       
+#   zoom = 16)
+# 
+# w_color_arr = as.array(w_sat_rast) / 255
+# w_color_arr[w_color_arr > 1] = 1; w_color_arr[w_color_arr < 0] = 0
+# 
+# w_background = ggplot() +
+#   annotation_raster(w_color_arr, 
+#                     w_ext[1],
+#                     w_ext[2],
+#                     w_ext[3],
+#                     w_ext[4],
+#                     interpolate = FALSE) +
+#   coord_fixed(xlim = c(w_ext[1],
+#                        w_ext[2]), 
+#               ylim = c(w_ext[3],
+#                        w_ext[4]),
+#               expand = FALSE)+
+#   theme_void()
 
 # Define UI for application that draws a histogram -- need multiple windows at top, multiple tabs for each section
+
 ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 - 2017",
+                  fillable = TRUE,
+                  
                   #panel that shows size of each saguaro either by color of points or by size of points or by something else
+                  
                  nav_panel(title = "Overall Timeseries + Animation",
                            layout_sidebar(
-                             sidebar = sidebar(
+                             sidebar = sidebar(width = "40%",
                                sliderTextInput(inputId = "front_page_slider",
                                                    label = "Year of Observation",
                                                    choices = c("1964",
@@ -109,9 +231,32 @@ ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 - 2017",
                                                                "2017"),
                                                    selected = "1964",
                                                    grid = TRUE, 
-                                               animate = TRUE))),
-                           plotOutput("growth_map")),
-                 nav_panel(title = "Focus on Growth"),
+                                               animate = TRUE)),
+                           card(plotOutput("growth_map"), 
+                                full_screen = TRUE))),
+                 
+                 #panel that zooms in on each plot individually and displays saguaro size ( year of observation ) and growth 
+                 
+                 nav_panel(title = "Saguaro Growth and Size per Plot",
+                           layout_sidebar(
+                             sidebar = sidebar(width = "40%",
+                                               sliderTextInput(inputId = "second_page_slider",
+                                                               label = "Year of Observation",
+                                                               choices = c("1964",
+                                                                           "1970",
+                                                                           "1976",
+                                                                           "1982",
+                                                                           "1987",
+                                                                           "1993",
+                                                                           "2000",
+                                                                           "2006",
+                                                                           "2012",
+                                                                           "2017"),
+                                                               selected = "1964",
+                                                               grid = TRUE, 
+                                                               animate = TRUE)),
+                             card(plotOutput("growth_size_plot"), 
+                                  full_screen = TRUE))),
                  nav_panel(title = "Saguaro Decay + conditions"))
 
 # Define server logic required to draw map + cactus points 
@@ -147,13 +292,14 @@ server <- function(input, output) {
                                                                    "#FB5607",
                                                                    "#E5004B", 
                                                                    "#76B7B2"))))+
+          labs(color = "Plot Location")+
           new_scale_color()+
           geom_point(data = saguaro_data_growth|>
                        filter(year == input$front_page_slider), 
                      aes(x = Lon,
                          y = Lat, 
                          color = delta_ht), 
-                     size = .25) +
+                     size = 1) +
           scale_color_gradient2(low = "red", 
                                 mid = "yellow", 
                                 high = "green3",
@@ -168,11 +314,17 @@ server <- function(input, output) {
           labs(x = "Longitude", 
              y = "Latitude", 
              color = "Saguaro Growth",
-             title = "Tumamoc Saguaro Growth Every Six Years") +
+             title = "Tumamoc Hill Saguaro Growth Every Six Years") +
           theme(axis.ticks = element_blank(),
                 axis.title = element_blank(),
                 axis.ticks.x = element_blank(),
-                axis.ticks.y = element_blank())
+                axis.ticks.y = element_blank(),
+                legend.text = element_text(size = 16),
+                legend.key.spacing.y = unit(6, "pt"),
+                legend.key.size = unit(2, "lines"),
+                legend.title = element_text(size = 20, 
+                                            margin = margin(b = 20)),
+                title = element_text(size = 24))
         
         # map_of_surv = ggplot() + 
         #   geom_spatvector(data = saguaro_boundary, 
@@ -211,20 +363,107 @@ server <- function(input, output) {
      
     # east_vs_ht|north_vs_ht
       
-      saguaro_data_growth |>
-        filter(year == input$year_selected) |>
-        ggplot(aes(x = Plot,
-                   y = delta_ht,
-                   fill = Plot)) +
-        geom_boxplot(outliers = FALSE) +
-        scale_y_continuous(limits = c(5,-5), 
-                           breaks = c(5,0,-5), 
-                           labels = c("High Growth",
-                                      "No Change",
-                                      "High Decay"))+
-        scale_x_discrete(limits = c("North", "South", "East", "West"))+
-        theme_classic()
+      # saguaro_data_growth |>
+      #   filter(year == input$year_selected) |>
+      #   ggplot(aes(x = Plot,
+      #              y = delta_ht,
+      #              fill = Plot)) +
+      #   geom_boxplot(outliers = FALSE) +
+      #   scale_y_continuous(limits = c(5,-5), 
+      #                      breaks = c(5,0,-5), 
+      #                      labels = c("High Growth",
+      #                                 "No Change",
+      #                                 "High Decay"))+
+      #   scale_x_discrete(limits = c("North", "South", "East", "West"))+
+      #   theme_classic()
       
+    })
+    output$growth_size_plot = renderPlot({
+      
+      
+      #get map of each plot individually 
+      
+      map_of_growth_north = full_background + 
+        geom_spatvector(data = saguaro_boundary|>filter(Plot == "UpperNorth"|Plot == "LowerNorth"), 
+                        fill = NA, 
+                        color = "#5BC0FF",
+                        linewidth = 1) +
+        geom_point(data = saguaro_data_growth|>
+                     filter(year == input$second_page_slider, 
+                            Plot == "North"), 
+                   aes(x = Lon,
+                       y = Lat, 
+                       color = delta_ht,
+                       size = Ht1)) +
+        scale_color_gradient2(low = "red", 
+                              mid = "yellow", 
+                              high = "green3",
+                              midpoint = 0,
+                              limits = c(-3,3),
+                              labels = c("High Decay", 
+                                         "No Change",
+                                         "High Growth"),
+                              breaks = c(-3,0,3),
+                              oob = scales::squish)+
+        scale_size_continuous( breaks = )
+        theme_classic()+
+        labs(color = "Saguaro Growth",
+             title = "North Plot") +
+        theme(axis.ticks = element_blank(),
+              axis.title = element_blank(),
+              axis.text = element_blank(),
+              axis.line = element_blank(),
+              legend.text = element_text(size = 16),
+              legend.key.spacing.y = unit(6, "pt"),
+              legend.key.size = unit(2, "lines"),
+              legend.title = element_text(size = 20, 
+                                          margin = margin(b = 20)),
+              title = element_text(size = 24))
+      
+      map_of_growth_south = full_background + 
+        geom_spatvector(data = saguaro_boundary|>filter(Plot == "South"), 
+                        fill = NA, 
+                        color = "#FB5607",
+                        linewidth = 1) +
+        geom_point(data = saguaro_data_growth|>
+                     filter(year == input$second_page_slider, 
+                            Plot == "South"), 
+                   aes(x = Lon,
+                       y = Lat, 
+                       color = delta_ht,
+                       size = Ht1)) +
+        scale_color_gradient2(low = "red", 
+                              mid = "yellow", 
+                              high = "green3",
+                              midpoint = 0,
+                              limits = c(-3,3),
+                              labels = c("High Decay", 
+                                         "No Change",
+                                         "High Growth"),
+                              breaks = c(-3,0,3),
+                              oob = scales::squish)+
+        theme_classic()+
+        labs(color = "Saguaro Growth",
+             title = "South Plot") +
+        theme(axis.ticks = element_blank(),
+              axis.title = element_blank(),
+              axis.text = element_blank(),
+              axis.line = element_blank(),
+              legend.text = element_text(size = 16),
+              legend.key.spacing.y = unit(6, "pt"),
+              legend.key.size = unit(2, "lines"),
+              legend.title = element_text(size = 20, 
+                                          margin = margin(b = 20)),
+              title = element_text(size = 24))
+      
+      
+      
+      
+      
+      
+      
+      
+      map_of_growth_north | map_of_growth_south
     })
 }
 
