@@ -23,8 +23,24 @@ library(ggnewscale)
 #dataset used for growth mapping
 
 saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> 
-  mutate(delta_ht = Ht1 - Ht) |> 
+  mutate(delta_ht = Ht1 - Ht,
+         ht_size_values = Ht1) |> 
   filter(is.na(delta_ht) != TRUE)
+
+# scale factors for ggplot size argument 
+
+growth_factor_small = 1.5
+growth_factor_medium = 1
+growth_factor_large = 1
+growth_factor_giant = 1.5
+
+# size argument for ggplots later; makes copy of Ht1 variable, sets size values to 1 - 4 based on height
+
+saguaro_data_growth$ht_size_values[saguaro_data_growth$ht_size_values < 3.3] = 1*growth_factor_small
+saguaro_data_growth$ht_size_values[saguaro_data_growth$ht_size_values >= 3.3 & saguaro_data_growth$ht_size_values < 6.6] = 2*growth_factor_medium
+saguaro_data_growth$ht_size_values[saguaro_data_growth$ht_size_values >= 6.6 & saguaro_data_growth$ht_size_values < 10] = 3*growth_factor_large
+saguaro_data_growth$ht_size_values[saguaro_data_growth$ht_size_values >= 10] = 4*growth_factor_giant
+
 
 
 #dataset used specifically for saguaro death mapping
@@ -239,7 +255,7 @@ ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 - 2017",
                  
                  nav_panel(title = "Saguaro Growth and Size per Plot",
                            layout_sidebar(
-                             sidebar = sidebar(width = "40%",
+                             sidebar = sidebar(width = "15%",
                                                sliderTextInput(inputId = "second_page_slider",
                                                                label = "Year of Observation",
                                                                choices = c("1964",
@@ -347,41 +363,14 @@ server <- function(input, output) {
         
     })
     
-    output$growth_plot = renderPlot({
-    # plot of growth vs position of each cactus. probably won't use cuz it's not very informative  
-     #east_vs_ht = saguaro_data |> 
-       # filter(year == input$year_selected) |> 
-       # group_by(Plot) |> 
-       # ggplot(aes(x = scaledeastness, y = delta_ht, color = Plot)) +
-      #  geom_point()
-      
-     #north_vs_ht = saguaro_data |> 
-      # filter(year == input$year_selected) |> 
-      # group_by(Plot) |> 
-      # ggplot(aes(x = scalednorthness, y = delta_ht, color = Plot)) +
-      # geom_point()
-     
-    # east_vs_ht|north_vs_ht
-      
-      # saguaro_data_growth |>
-      #   filter(year == input$year_selected) |>
-      #   ggplot(aes(x = Plot,
-      #              y = delta_ht,
-      #              fill = Plot)) +
-      #   geom_boxplot(outliers = FALSE) +
-      #   scale_y_continuous(limits = c(5,-5), 
-      #                      breaks = c(5,0,-5), 
-      #                      labels = c("High Growth",
-      #                                 "No Change",
-      #                                 "High Decay"))+
-      #   scale_x_discrete(limits = c("North", "South", "East", "West"))+
-      #   theme_classic()
-      
-    })
+    
     output$growth_size_plot = renderPlot({
       
       
       #get map of each plot individually 
+      
+      
+      # north plot
       
       map_of_growth_north = full_background + 
         geom_spatvector(data = saguaro_boundary|>filter(Plot == "UpperNorth"|Plot == "LowerNorth"), 
@@ -394,7 +383,15 @@ server <- function(input, output) {
                    aes(x = Lon,
                        y = Lat, 
                        color = delta_ht,
-                       size = Ht1)) +
+                       size = ht_size_values)) +
+        scale_size_continuous(breaks = c(1*growth_factor_small,
+                                         2*growth_factor_medium,
+                                         3*growth_factor_large,
+                                         4*growth_factor_giant),
+                              labels = c("Small",
+                                         "Medium",
+                                         "Large",
+                                         "Giant"))+
         scale_color_gradient2(low = "red", 
                               mid = "yellow", 
                               high = "green3",
@@ -405,10 +402,12 @@ server <- function(input, output) {
                                          "High Growth"),
                               breaks = c(-3,0,3),
                               oob = scales::squish)+
-        scale_size_continuous( breaks = )
         theme_classic()+
+        guides(size = guide_legend(order = 1),
+               color = guide_colourbar(order = 2))+
         labs(color = "Saguaro Growth",
-             title = "North Plot") +
+             title = "North Plot",
+             size = "Saguaro Height") +
         theme(axis.ticks = element_blank(),
               axis.title = element_blank(),
               axis.text = element_blank(),
@@ -418,8 +417,12 @@ server <- function(input, output) {
               legend.key.size = unit(2, "lines"),
               legend.title = element_text(size = 20, 
                                           margin = margin(b = 20)),
+              legend.position = "left",
               title = element_text(size = 24))
       
+        
+      # south plot
+        
       map_of_growth_south = full_background + 
         geom_spatvector(data = saguaro_boundary|>filter(Plot == "South"), 
                         fill = NA, 
@@ -431,7 +434,15 @@ server <- function(input, output) {
                    aes(x = Lon,
                        y = Lat, 
                        color = delta_ht,
-                       size = Ht1)) +
+                       size = ht_size_values)) +
+        scale_size_continuous(breaks = c(1*growth_factor_small,
+                                         2*growth_factor_medium,
+                                         3*growth_factor_large,
+                                         4*growth_factor_giant),
+                              labels = c("Small",
+                                         "Medium",
+                                         "Large",
+                                         "Giant"))+
         scale_color_gradient2(low = "red", 
                               mid = "yellow", 
                               high = "green3",
@@ -443,8 +454,11 @@ server <- function(input, output) {
                               breaks = c(-3,0,3),
                               oob = scales::squish)+
         theme_classic()+
+        guides(size = guide_legend(order = 1),
+               color = guide_colourbar(order = 2))+
         labs(color = "Saguaro Growth",
-             title = "South Plot") +
+             title = "South Plot",
+             size = "Saguaro Height") +
         theme(axis.ticks = element_blank(),
               axis.title = element_blank(),
               axis.text = element_blank(),
@@ -454,16 +468,114 @@ server <- function(input, output) {
               legend.key.size = unit(2, "lines"),
               legend.title = element_text(size = 20, 
                                           margin = margin(b = 20)),
+              legend.position = "none",
+              title = element_text(size = 24))
+      
+      
+      # east plot
+      
+      map_of_growth_east = full_background + 
+        geom_spatvector(data = saguaro_boundary|>filter(Plot == "East"), 
+                        fill = NA, 
+                        color = "#E5004B",
+                        linewidth = 1) +
+        geom_point(data = saguaro_data_growth|>
+                     filter(year == input$second_page_slider, 
+                            Plot == "East"), 
+                   aes(x = Lon,
+                       y = Lat, 
+                       color = delta_ht,
+                       size = ht_size_values)) +
+        scale_size_continuous(breaks = c(1*growth_factor_small,
+                                         2*growth_factor_medium,
+                                         3*growth_factor_large,
+                                         4*growth_factor_giant),
+                              labels = c("Small",
+                                         "Medium",
+                                         "Large",
+                                         "Giant"))+
+        scale_color_gradient2(low = "red", 
+                              mid = "yellow", 
+                              high = "green3",
+                              midpoint = 0,
+                              limits = c(-3,3),
+                              labels = c("High Decay", 
+                                         "No Change",
+                                         "High Growth"),
+                              breaks = c(-3,0,3),
+                              oob = scales::squish)+
+        theme_classic()+
+        guides(size = guide_legend(order = 1),
+               color = guide_colourbar(order = 2))+
+        labs(color = "Saguaro Growth",
+             title = "East Plot",
+             size = "Saguaro Height") +
+        theme(axis.ticks = element_blank(),
+              axis.title = element_blank(),
+              axis.text = element_blank(),
+              axis.line = element_blank(),
+              legend.text = element_text(size = 16),
+              legend.key.spacing.y = unit(6, "pt"),
+              legend.key.size = unit(2, "lines"),
+              legend.title = element_text(size = 20, 
+                                          margin = margin(b = 20)),
+              legend.position = "none",
+              title = element_text(size = 24))
+      
+      # West plot
+      
+      map_of_growth_west = full_background + 
+        geom_spatvector(data = saguaro_boundary|>filter(Plot == "West"), 
+                        fill = NA, 
+                        color = "#76B7B2",
+                        linewidth = 1) +
+        geom_point(data = saguaro_data_growth|>
+                     filter(year == input$second_page_slider, 
+                            Plot == "West"), 
+                   aes(x = Lon,
+                       y = Lat, 
+                       color = delta_ht,
+                       size = ht_size_values)) +
+        scale_size_continuous(breaks = c(1*growth_factor_small,
+                                         2*growth_factor_medium,
+                                         3*growth_factor_large,
+                                         4*growth_factor_giant),
+                              labels = c("Small",
+                                         "Medium",
+                                         "Large",
+                                         "Giant"))+
+        scale_color_gradient2(low = "red", 
+                              mid = "yellow", 
+                              high = "green3",
+                              midpoint = 0,
+                              limits = c(-3,3),
+                              labels = c("High Decay", 
+                                         "No Change",
+                                         "High Growth"),
+                              breaks = c(-3,0,3),
+                              oob = scales::squish)+
+        theme_classic()+
+        guides(size = guide_legend(order = 1),
+               color = guide_colourbar(order = 2))+
+        labs(color = "Saguaro Growth",
+             title = "West Plot",
+             size = "Saguaro Height") +
+        theme(axis.ticks = element_blank(),
+              axis.title = element_blank(),
+              axis.text = element_blank(),
+              axis.line = element_blank(),
+              legend.text = element_text(size = 16),
+              legend.key.spacing.y = unit(6, "pt"),
+              legend.key.size = unit(2, "lines"),
+              legend.title = element_text(size = 20, 
+                                          margin = margin(b = 20)),
+              legend.position = "none",
               title = element_text(size = 24))
       
       
       
       
-      
-      
-      
-      
-      map_of_growth_north | map_of_growth_south
+      map_of_growth_north | map_of_growth_south | (map_of_growth_east / map_of_growth_west)
     })
 }
 
