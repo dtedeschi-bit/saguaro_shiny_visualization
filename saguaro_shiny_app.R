@@ -24,8 +24,7 @@ library(ggnewscale)
 
 saguaro_data_growth = read.csv("data/tumamoc_saguaros.csv") |> 
   mutate(delta_ht = Ht1 - Ht,
-         ht_size_values = Ht1) |> 
-  filter(is.na(delta_ht) != TRUE)
+         ht_size_values = Ht1)
 
 # scale factors for ggplot size argument 
 
@@ -273,7 +272,26 @@ ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 - 2017",
                                                                animate = TRUE)),
                              card(plotOutput("growth_size_plot"), 
                                   full_screen = TRUE))),
-                 nav_panel(title = "Saguaro Decay + conditions"))
+                 nav_panel(title = "Saguaro Decay + conditions",
+                           layout_sidebar(
+                             sidebar = sidebar(width = "40%",
+                                               sliderTextInput(inputId = "third_page_slider",
+                                                               label = "Year of Observation",
+                                                               choices = c("1964",
+                                                                           "1970",
+                                                                           "1976",
+                                                                           "1982",
+                                                                           "1987",
+                                                                           "1993",
+                                                                           "2000",
+                                                                           "2006",
+                                                                           "2012",
+                                                                           "2017"),
+                                                               selected = "1964",
+                                                               grid = TRUE, 
+                                                               animate = TRUE)),
+                             card(plotOutput("saguaro_death"), 
+                                  full_screen = TRUE))))
 
 # Define server logic required to draw map + cactus points 
 server <- function(input, output) {
@@ -577,7 +595,119 @@ server <- function(input, output) {
       
       map_of_growth_north | map_of_growth_south | (map_of_growth_east / map_of_growth_west)
     })
+    
+    
+    
+    #saguaro decay plot with environmental conditions
+    
+    output$saguaro_death = renderPlot({
+      
+      
+      saguaro_death_with_size = full_background + 
+        geom_spatvector(data = saguaro_boundary, 
+                        fill = NA, 
+                        aes(color = Plot),
+                        linewidth = 1) +
+        scale_color_discrete(limits = c("UpperNorth",
+                                        "LowerNorth",
+                                        "South",
+                                        "East",
+                                        "West"),
+                             labels = c("North",
+                                        "South",
+                                        "East",
+                                        "West"),
+                             palette = c("#5BC0FF",
+                                         "#5BC0FF",
+                                         "#FB5607",
+                                         "#E5004B", 
+                                         "#76B7B2"),
+                             breaks = c("LowerNorth",
+                                        "South",
+                                        "East",
+                                        "West"))+
+        guides(color = guide_legend(override.aes = list(fill = c("#5BC0FF",
+                                                                 "#FB5607",
+                                                                 "#E5004B", 
+                                                                 "#76B7B2"))))+
+        labs(color = "Plot Location")+
+        new_scale_color()+
+        geom_point(data = saguaro_data_growth|>
+                     filter(year == input$third_page_slider, 
+                            survival == 0), 
+                   aes(x = Lon,
+                       y = Lat, 
+                       size = Ht),
+                   color = "red") +
+        scale_size_continuous(breaks = c(1*growth_factor_small,
+                                         2*growth_factor_medium,
+                                         3*growth_factor_large,
+                                         4*growth_factor_giant),
+                              labels = c("Small",
+                                         "Medium",
+                                         "Large",
+                                         "Giant"))+
+        theme_classic()+
+        labs(x = "Longitude", 
+             y = "Latitude", 
+             color = "Dead Saguaro",
+             size = "Fatality; Last Recorded Size",
+             title = "Tumamoc Hill Saguaro Fatalities Every Six Years") +
+        theme(axis.ticks = element_blank(),
+              axis.title = element_blank(),
+              axis.ticks.x = element_blank(),
+              axis.ticks.y = element_blank(),
+              legend.text = element_text(size = 16),
+              legend.key.spacing.y = unit(6, "pt"),
+              legend.key.size = unit(2, "lines"),
+              legend.title = element_text(size = 20, 
+                                          margin = margin(b = 20)),
+              title = element_text(size = 24))
+        
+      
+      
+      
+      # graph of environmental conditions present at each year:
+      
+      
+      water_conditions_timeseries = saguaro_data_growth |> 
+        filter(year != 2022) |> 
+        ggplot(aes(x = year, y = spei48)) + 
+        geom_point(size = 4, 
+                   color = "#0066FF", 
+                   alpha = .5) + 
+        scale_y_continuous(breaks = c(-1,0,1),
+                           labels = c("More Water Lost", 
+                                      "Neither Lost nor Gained", 
+                                      "More Water Gained"))+
+        geom_line(linewidth = 2, 
+                  color = "#0066FF", 
+                  alpha = .2)+
+        theme_classic()+
+        labs(x = "Year",
+             y = "Water Gain to Loss Ratio", 
+             title = "Water Availability in Tumamoc Hill, 1964 - 2017")
+      
+      frost_conditions_timeseries = saguaro_data_growth |> 
+        filter(year != 2022) |> 
+        ggplot(aes(x = year, y = frostdays)) + 
+        geom_point(size = 4, 
+                   color = "cyan4", 
+                   alpha = .5) + 
+        geom_line(linewidth = 2, 
+                  color = "cyan4", 
+                  alpha = .2)+
+        theme_classic()+
+        labs(x = "Year",
+             y = "Frost Days", 
+             title = "Number of Days With Frost on the Ground in a Given Year")
+      
+      
+      saguaro_death_with_size | (water_conditions_timeseries / frost_conditions_timeseries)
+      
+    })
 }
+
 
 # Run the application 
 shinyApp(ui = ui, server = server)
