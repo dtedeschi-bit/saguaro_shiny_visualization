@@ -12,6 +12,7 @@ library(tidyverse)
 library(terra)
 library(tidyterra)
 library(sf)
+library(maptiles)
 library(patchwork)
 library(shinyWidgets)
 library(bslib)
@@ -637,7 +638,7 @@ server <- function(input, output) {
                             survival == 0), 
                    aes(x = Lon,
                        y = Lat, 
-                       size = Ht),
+                       size = ht_size_values),
                    color = "red") +
         scale_size_continuous(breaks = c(1*growth_factor_small,
                                          2*growth_factor_medium,
