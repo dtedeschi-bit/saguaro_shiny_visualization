@@ -238,7 +238,7 @@ ui <- page_navbar(title = "Saguaros of Tumamoc Hill: 1964 - 2017",
                   
                   #panel that shows size of each saguaro either by color of points or by size of points or by something else
                   
-                 nav_panel(title = "Overall Timeseries + Animation",
+                 nav_panel(title = "Overall Timeseries + Animation of Saguaro Growth",
                            layout_sidebar(
                              sidebar = sidebar(width = "40%",
                                sliderTextInput(inputId = "front_page_slider",
