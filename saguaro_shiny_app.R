@@ -174,17 +174,19 @@ graph_theme_elements_others = theme(axis.ticks = element_blank(),
                                    legend.position = "none")
 
 graph_theme_elements = theme(axis.ticks = element_blank(),
-                                    axis.title = element_blank(),
-                                    axis.ticks.x = element_blank(),
-                                    axis.ticks.y = element_blank(),
-                                    legend.text = element_text(size = 16),
-                                    legend.key.spacing.y = unit(6, "pt"),
-                                    legend.key.size = unit(2, "lines"),
-                                    legend.title = element_text(size = 20, 
-                                                                margin = margin(b = 20)),
-                                    title = element_text(size = 24),
-                                    theme_classic(),
-                                    legend.position = "left")
+                             axis.title = element_blank(),
+                             axis.ticks.x = element_blank(),
+                             axis.ticks.y = element_blank(),
+                             legend.text = element_text(size = 16),
+                             legend.key.spacing.y = unit(6, "pt"),
+                             legend.key.size = unit(2, "lines"),
+                             legend.title = element_text(size = 20, 
+                                                        margin = margin(b = 20)),
+                             title = element_text(size = 24),
+                             theme_classic(),
+                             legend.position = "left",
+                             axis.text = element_blank(),
+                             axis.line = element_blank())
 
 north_back_plus_plot = full_background + 
   geom_spatvector(data = saguaro_boundary|>filter(Plot == "UpperNorth"|Plot == "LowerNorth"), 
@@ -324,6 +326,7 @@ server <- function(input, output) {
                          color = delta_ht), 
                      size = 1.5) +
           data_point_color_gradient+
+          scale_x_continuous(breaks = c(111.014,111.006,111))+
           theme_classic()+
           labs(x = "Longitude", 
              y = "Latitude", 
