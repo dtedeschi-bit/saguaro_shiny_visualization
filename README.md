@@ -7,6 +7,7 @@
 
 - GitHub Repository: <https://github.com/dtedeschi-bit/saguaro_shiny_visualization>\
 - Posit Cloud: <https://posit.cloud/content/13552224>\
+- Description of and Motivation for Project: <https://docs.google.com/document/d/1OPCuypWBLj-yj3UYaEL53xZ7-kMpYhrt5PEEVlNZdOE/edit?usp=sharing>
 
 ## Authors:
 
