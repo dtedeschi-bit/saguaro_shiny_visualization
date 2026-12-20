@@ -1,0 +1,14 @@
+name: saguaro_shiny_visualization
+title: saguaro_shiny_visualization
+username: dtedeschi-bit
+account: dtedeschi-bit
+server: connect.posit.cloud
+hostUrl: https://api.connect.posit.cloud/v1
+appId: 01a2954a-bc80-3440-1af0-b1aa084c6581
+appGuid:
+bundleId:
+url: https://connect.posit.cloud/dtedeschi-bit/content/01a2954a-bc80-3440-1af0-b1aa084c6581
+version: 1
+asMultiple: FALSE
+asStatic: FALSE
+ignoredFiles: README.md|saguaro_data_wrangling.qmd
